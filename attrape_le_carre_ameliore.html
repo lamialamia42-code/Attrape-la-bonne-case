@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attrape la bonne case+</title>
+  <style>
+    :root {
+      --skinColor: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #0f172a;
+      color: white;
+      font-family: Arial, sans-serif;
+      padding: 16px;
+    }
+
+    .app {
+      width: min(92vw, 640px);
+      text-align: center;
+      position: relative;
+      background: #111827;
+      padding: 20px;
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .editable {
+      position: relative;
+      z-index: 1;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .creator-active .editable[data-selected="true"] {
+      box-shadow: 0 0 0 2px #22c55e;
+      border-radius: 12px;
+    }
+
+    h1 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: #1f2937;
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.2rem;
+      margin-top: 4px;
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .cell {
+      width: 100%;
+      aspect-ratio: 1;
+      background: #1e293b;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .cell:hover { transform: scale(1.05); }
+    .target { background: var(--skinColor, #ef4444); }
+    .wrong { background: #475569; }
+
+    .action-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 10px;
+      background: #22c55e;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.secondary { background: #334155; }
+    button.danger { background: #b91c1c; }
+    button:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    input, textarea, select {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      width: 100%;
+      margin-bottom: 10px;
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .menu {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border-radius: 18px;
+      padding: 20px;
+      gap: 12px;
+      z-index: 5;
+    }
+
+    .panel {
+      width: min(92%, 520px);
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel h2 { margin-top: 0; }
+
+    .shop-grid,
+    .skins-grid,
+    .creator-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .skin-card {
+      background: #1f2937;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .skin-preview {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      margin: 0 auto 10px;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+    }
+
+    .skin-card h3 {
+      font-size: 1rem;
+      margin: 8px 0;
+    }
+
+    .skin-card p {
+      margin: 6px 0;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: #0f172a;
+      color: #cbd5e1;
+    }
+
+    .coin-fixed {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: #1f2937;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-weight: bold;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      z-index: 20;
+    }
+
+    .hint {
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+
+    .creator-toolbar {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      width: min(92vw, 360px);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      z-index: 30;
+    }
+
+    .creator-toolbar h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .creator-toolbar label {
+      display: block;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+      text-align: left;
+    }
+
+    .creator-toolbar input[type="range"] {
+      padding: 0;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .creator-mini {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 560px) {
+      .topbar,
+      .shop-grid,
+      .skins-grid,
+      .creator-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="coinsFixed" class="coin-fixed editable" data-edit-id="coinsFixed">💰 <span id="coinsTop">0</span></div>
+
+  <div id="appRoot" class="app">
+    <h1 id="gameTitle" class="editable" data-edit-id="gameTitle">🎮 Attrape la bonne case+</h1>
+
+    <div id="topbar" class="topbar editable" data-edit-id="topbar">
+      <div class="stat">Score<strong id="score">0</strong></div>
+      <div class="stat">Temps<strong id="time">120</strong></div>
+      <div class="stat">💰 Pièces<strong id="coins">0</strong></div>
+    </div>
+
+    <div id="gridWrap" class="editable" data-edit-id="gridWrap">
+      <div id="grid"></div>
+    </div>
+
+    <div id="menuButtonWrap" class="action-row editable" data-edit-id="menuButtonWrap">
+      <button class="secondary" onclick="showMainMenu()">Menu</button>
+    </div>
+
+    <div id="menu" class="menu">
+      <div id="loginPanel" class="panel">
+        <h2>👤 Créer un profil</h2>
+        <p>Entre un pseudo pour sauvegarder ta progression sur cet appareil.</p>
+        <input id="usernameInput" placeholder="Ton pseudo" />
+        <button onclick="saveProfile()">Continuer</button>
+      </div>
+
+      <div id="mainPanel" class="panel hidden">
+        <h2 id="menuTitle">Menu</h2>
+        <p id="menuDescription">Joue, gagne des pièces, achète des skins dans la boutique, puis équipe-les dans l'interface skins.</p>
+        <div class="action-row">
+          <button id="playButton" onclick="startGame()">▶ Jouer</button>
+          <button id="shopButton" class="secondary" onclick="openShop()">🛒 Boutique</button>
+          <button id="skinsButton" class="secondary" onclick="openSkins()">🎨 Skins</button>
+          <button id="creatorModeBtn" class="secondary hidden" onclick="startCreatorGameMode()">🎮 Mode créator</button>
+          <button id="creatorAccessBtn" class="secondary hidden" onclick="openCreatorPanel()">🛠 Éditeur</button>
+          <button id="adminPanelBtn" class="danger hidden" onclick="openAdminPanel()">🔐 Admin panel</button>
+        </div>
+        <p id="creatorHint" class="hint hidden">Compte créator actif : tu as accès au mode créator, à l'éditeur et à l'admin panel.</p>
+      </div>
+
+      <div id="creatorPanel" class="panel hidden">
+        <h2>🛠 Mode créator</h2>
+        <p>Tu peux changer le texte du menu ici. Pour déplacer et agrandir des éléments, utilise la barre créator qui apparaît en bas à gauche.</p>
+        <div class="creator-grid">
+          <div class="skin-card">
+            <h3>Titre du jeu</h3>
+            <input id="creatorGameTitleInput" maxlength="60" />
+          </div>
+          <div class="skin-card">
+            <h3>Titre du menu</h3>
+            <input id="creatorMenuTitleInput" maxlength="40" />
+          </div>
+          <div class="skin-card">
+            <h3>Texte du menu</h3>
+            <textarea id="creatorMenuDescriptionInput" maxlength="220"></textarea>
+          </div>
+          <div class="skin-card">
+            <h3>Boutons</h3>
+            <input id="creatorPlayLabelInput" maxlength="20" placeholder="Texte bouton jouer" />
+            <input id="creatorShopLabelInput" maxlength="20" placeholder="Texte bouton boutique" />
+            <input id="creatorSkinsLabelInput" maxlength="20" placeholder="Texte bouton skins" />
+          </div>
+        </div>
+        <div class="action-row">
+          <button onclick="saveCreatorSettings()">💾 Sauvegarder</button>
+          <button class="secondary" onclick="resetCreatorSettings()">↺ Réinitialiser</button>
+          <button class="secondary" onclick="toggleCreatorMode(false)">Fermer le mode créator</button>
+          <button class="secondary" onclick="showMainMenu()">⬅ Retour</button>
+        </div>
+      </div>
+
+      <div id="adminPanel" class="panel hidden">
+        <h2>🔐 Admin panel</h2>
+        <p>Ce panneau est réservé au compte créateur.</p>
+        <div class="creator-grid">
+          <div class="skin-card">
+            <h3>Ajouter des pièces</h3>
+            <input id="adminCoinsInput" type="number" min="0" value="1000" />
+            <button onclick="addAdminCoins()">Ajouter</button>
+          </div>
+          <div class="skin-card">
+            <h3>Durée de partie</h3>
+            <input id="adminDurationInput" type="number" min="10" value="120" />
+            <button onclick="setAdminDuration()">Appliquer</button>
+          </div>
+          <div class="skin-card">
+            <h3>Skins</h3>
+            <button onclick="unlockAllSkins()">Tout débloquer</button>
+          </div>
+          <div class="skin-card">
+            <h3>Compte créateur</h3>
+            <button class="secondary" onclick="setCurrentAccountAsCreator()">Donner ce compte en créateur</button>
+          </div>
+        </div>
+        <div class="action-row">
+          <button class="secondary" onclick="showMainMenu()">⬅ Retour</button>
+        </div>
+      </div>
+
+      <div id="shopPanel" class="panel hidden">
+        <h2>🛒 Boutique</h2>
+        <p>Achète les skins ici. Ils ne s'équipent pas automatiquement.</p>
+        <div id="shopGrid" class="shop-grid"></div>
+        <div class="action-row">
+          <button class="secondary" onclick="showMainMenu()">⬅ Retour</button>
+        </div>
+      </div>
+
+      <div id="skinsPanel" class="panel hidden">
+        <h2>🎨 Interface skins</h2>
+        <p>Équipe ici les skins déjà débloqués.</p>
+        <div id="skinsGrid" class="skins-grid"></div>
+        <div class="action-row">
+          <button class="secondary" onclick="showMainMenu()">⬅ Retour</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="creatorToolbar" class="creator-toolbar hidden">
+    <h3>Mode créator</h3>
+    <div class="creator-mini">Choisis un élément, puis déplace-le ou agrandis-le. Double-clique aussi directement sur un élément pour le sélectionner.</div>
+    <label for="creatorTargetSelect">Élément</label>
+    <select id="creatorTargetSelect"></select>
+
+    <label for="creatorXInput">Horizontal</label>
+    <div class="range-row">
+      <input id="creatorXInput" type="range" min="-250" max="250" value="0" />
+      <span id="creatorXValue">0</span>
+    </div>
+
+    <label for="creatorYInput">Vertical</label>
+    <div class="range-row">
+      <input id="creatorYInput" type="range" min="-250" max="250" value="0" />
+      <span id="creatorYValue">0</span>
+    </div>
+
+    <label for="creatorScaleInput">Taille</label>
+    <div class="range-row">
+      <input id="creatorScaleInput" type="range" min="50" max="180" value="100" />
+      <span id="creatorScaleValue">100%</span>
+    </div>
+
+    <label for="creatorWidthInput">Largeur</label>
+    <div class="range-row">
+      <input id="creatorWidthInput" type="range" min="40" max="120" value="100" />
+      <span id="creatorWidthValue">100%</span>
+    </div>
+
+    <div class="action-row">
+      <button onclick="resetSelectedLayout()">Réinitialiser l'élément</button>
+      <button class="secondary" onclick="resetAllLayout()">Tout réinitialiser</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      username: 'catchcube_username',
+      coins: 'catchcube_coins',
+      ownedSkins: 'catchcube_ownedSkins',
+      equippedSkin: 'catchcube_equippedSkin',
+      gameDuration: 'catchcube_gameDuration',
+      creatorUsername: 'catchcube_creator_username',
+      creatorSettings: 'catchcube_creator_settings',
+      creatorLayout: 'catchcube_creator_layout'
+    };
+
+    const COINS_PER_REWARD = 100;
+    const HITS_PER_REWARD = 10;
+    const DEFAULT_GAME_DURATION = 120;
+    const DEFAULT_MOVE_DELAY = 2000;
+    const MIN_MOVE_DELAY = 1300;
+    const TITLE_CLICK_TARGET = 5;
+    const CREATOR_MODE_TIME = 9999;
+    const EDITABLE_IDS = ['gameTitle', 'topbar', 'gridWrap', 'menuButtonWrap', 'coinsFixed'];
+    const EDITABLE_LABELS = {
+      gameTitle: 'Titre du jeu',
+      topbar: 'Barre des stats',
+      gridWrap: 'Grille',
+      menuButtonWrap: 'Bouton menu',
+      coinsFixed: 'Compteur de pièces'
+    };
+
+    const DEFAULT_CREATOR_SETTINGS = {
+      gameTitle: '🎮 Attrape la bonne case+',
+      menuTitle: 'Menu',
+      menuDescription: "Joue, gagne des pièces, achète des skins dans la boutique, puis équipe-les dans l'interface skins.",
+      playLabel: '▶ Jouer',
+      shopLabel: '🛒 Boutique',
+      skinsLabel: '🎨 Skins'
+    };
+
+    const DEFAULT_LAYOUT = {
+      gameTitle: { x: 0, y: 0, scale: 1, width: 100 },
+      topbar: { x: 0, y: 0, scale: 1, width: 100 },
+      gridWrap: { x: 0, y: 0, scale: 1, width: 100 },
+      menuButtonWrap: { x: 0, y: 0, scale: 1, width: 100 },
+      coinsFixed: { x: 0, y: 0, scale: 1, width: 100 }
+    };
+
+    const grid = document.getElementById('grid');
+    const scoreDisplay = document.getElementById('score');
+    const timeDisplay = document.getElementById('time');
+    const coinsDisplay = document.getElementById('coins');
+    const coinsTopDisplay = document.getElementById('coinsTop');
+    const menu = document.getElementById('menu');
+    const loginPanel = document.getElementById('loginPanel');
+    const usernameInput = document.getElementById('usernameInput');
+    const mainPanel = document.getElementById('mainPanel');
+    const creatorPanel = document.getElementById('creatorPanel');
+    const shopPanel = document.getElementById('shopPanel');
+    const skinsPanel = document.getElementById('skinsPanel');
+    const shopGrid = document.getElementById('shopGrid');
+    const skinsGrid = document.getElementById('skinsGrid');
+    const appRoot = document.getElementById('appRoot');
+    const gameTitleElement = document.getElementById('gameTitle');
+    const menuTitleElement = document.getElementById('menuTitle');
+    const menuDescriptionElement = document.getElementById('menuDescription');
+    const playButton = document.getElementById('playButton');
+    const shopButton = document.getElementById('shopButton');
+    const skinsButton = document.getElementById('skinsButton');
+    const creatorModeBtn = document.getElementById('creatorModeBtn');
+    const creatorAccessBtn = document.getElementById('creatorAccessBtn');
+    const adminPanelBtn = document.getElementById('adminPanelBtn');
+    const creatorHint = document.getElementById('creatorHint');
+    const creatorGameTitleInput = document.getElementById('creatorGameTitleInput');
+    const creatorMenuTitleInput = document.getElementById('creatorMenuTitleInput');
+    const creatorMenuDescriptionInput = document.getElementById('creatorMenuDescriptionInput');
+    const creatorPlayLabelInput = document.getElementById('creatorPlayLabelInput');
+    const creatorShopLabelInput = document.getElementById('creatorShopLabelInput');
+    const creatorSkinsLabelInput = document.getElementById('creatorSkinsLabelInput');
+    const creatorToolbar = document.getElementById('creatorToolbar');
+    const creatorTargetSelect = document.getElementById('creatorTargetSelect');
+    const creatorXInput = document.getElementById('creatorXInput');
+    const creatorYInput = document.getElementById('creatorYInput');
+    const creatorScaleInput = document.getElementById('creatorScaleInput');
+    const creatorWidthInput = document.getElementById('creatorWidthInput');
+    const creatorXValue = document.getElementById('creatorXValue');
+    const creatorYValue = document.getElementById('creatorYValue');
+    const creatorScaleValue = document.getElementById('creatorScaleValue');
+    const creatorWidthValue = document.getElementById('creatorWidthValue');
+    const adminPanel = document.getElementById('adminPanel');
+    const adminCoinsInput = document.getElementById('adminCoinsInput');
+    const adminDurationInput = document.getElementById('adminDurationInput');
+
+    const skins = [
+      { id: 'red', name: 'Rouge', color: '#ef4444', price: 0 },
+      { id: 'blue', name: 'Bleu', color: '#3b82f6', price: 1000 },
+      { id: 'green', name: 'Vert', color: '#22c55e', price: 2000 },
+      { id: 'purple', name: 'Violet', color: '#a855f7', price: 4000 },
+      { id: 'gold', name: 'Or', color: '#f59e0b', price: 7000 },
+      { id: 'pink', name: 'Rose', color: '#ec4899', price: 10000 }
+    ];
+
+    let score = 0;
+    let coins = Number(localStorage.getItem(STORAGE_KEYS.coins) || 0);
+    let targetIndex = 0;
+    let gameDuration = Number(localStorage.getItem(STORAGE_KEYS.gameDuration) || DEFAULT_GAME_DURATION);
+    let timeLeft = gameDuration;
+    let timer = null;
+    let moveInterval = null;
+    let delay = DEFAULT_MOVE_DELAY;
+    let hits = 0;
+    let titleClickCount = 0;
+    let titleClickResetTimer = null;
+    let creatorModeEnabled = false;
+    let selectedEditId = 'gameTitle';
+    let ownedSkins = JSON.parse(localStorage.getItem(STORAGE_KEYS.ownedSkins) || 'null') || ['red'];
+    let equippedSkinId = localStorage.getItem(STORAGE_KEYS.equippedSkin) || 'red';
+    let creatorSettings = loadCreatorSettings();
+    let creatorLayout = loadCreatorLayout();
+
+    function cloneDefaultLayout() {
+      return JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+    }
+
+    function loadCreatorSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.creatorSettings);
+        if (!raw) return { ...DEFAULT_CREATOR_SETTINGS };
+        return { ...DEFAULT_CREATOR_SETTINGS, ...JSON.parse(raw) };
+      } catch {
+        return { ...DEFAULT_CREATOR_SETTINGS };
+      }
+    }
+
+    function loadCreatorLayout() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.creatorLayout);
+        if (!raw) return cloneDefaultLayout();
+        const parsed = JSON.parse(raw);
+        return { ...cloneDefaultLayout(), ...parsed };
+      } catch {
+        return cloneDefaultLayout();
+      }
+    }
+
+    function saveCreatorFlagForCurrentAccount() {
+      const username = localStorage.getItem(STORAGE_KEYS.username);
+      const existing = localStorage.getItem(STORAGE_KEYS.creatorUsername);
+      if (username && !existing) {
+        localStorage.setItem(STORAGE_KEYS.creatorUsername, username);
+      }
+    }
+
+    function isCreatorAccount() {
+      const username = localStorage.getItem(STORAGE_KEYS.username);
+      const creatorUsername = localStorage.getItem(STORAGE_KEYS.creatorUsername);
+      return Boolean(username) && username === creatorUsername;
+    }
+
+    function saveCreatorLayout() {
+      localStorage.setItem(STORAGE_KEYS.creatorLayout, JSON.stringify(creatorLayout));
+    }
+
+    function applyLayoutToElement(id) {
+      const element = document.querySelector(`[data-edit-id="${id}"]`);
+      if (!element) return;
+      const settings = creatorLayout[id] || DEFAULT_LAYOUT[id];
+      element.style.transform = `translate(${settings.x}px, ${settings.y}px) scale(${settings.scale})`;
+      element.style.width = `${settings.width}%`;
+      element.style.marginLeft = id === 'coinsFixed' ? '' : 'auto';
+      element.style.marginRight = id === 'coinsFixed' ? '' : 'auto';
+      element.style.transformOrigin = id === 'coinsFixed' ? 'top right' : 'center top';
+    }
+
+    function applyAllLayout() {
+      EDITABLE_IDS.forEach(applyLayoutToElement);
+      markSelectedEditable();
+    }
+
+    function applyCreatorSettings() {
+      const creatorOnly = isCreatorAccount();
+      creatorModeBtn.classList.toggle('hidden', !creatorOnly);
+      creatorAccessBtn.classList.toggle('hidden', !creatorOnly);
+      adminPanelBtn.classList.toggle('hidden', !creatorOnly);
+      gameTitleElement.textContent = creatorSettings.gameTitle;
+      menuTitleElement.textContent = creatorSettings.menuTitle;
+      menuDescriptionElement.textContent = creatorSettings.menuDescription;
+      playButton.textContent = creatorSettings.playLabel;
+      shopButton.textContent = creatorSettings.shopLabel;
+      skinsButton.textContent = creatorSettings.skinsLabel;
+      creatorHint.classList.toggle('hidden', !creatorOnly);
+    }
+
+    function fillCreatorInputs() {
+      creatorGameTitleInput.value = creatorSettings.gameTitle;
+      creatorMenuTitleInput.value = creatorSettings.menuTitle;
+      creatorMenuDescriptionInput.value = creatorSettings.menuDescription;
+      creatorPlayLabelInput.value = creatorSettings.playLabel;
+      creatorShopLabelInput.value = creatorSettings.shopLabel;
+      creatorSkinsLabelInput.value = creatorSettings.skinsLabel;
+    }
+
+    function initCreatorSelector() {
+      creatorTargetSelect.innerHTML = '';
+      EDITABLE_IDS.forEach((id) => {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = EDITABLE_LABELS[id];
+        creatorTargetSelect.appendChild(option);
+      });
+    }
+
+    function markSelectedEditable() {
+      document.querySelectorAll('.editable').forEach((element) => {
+        element.dataset.selected = element.dataset.editId === selectedEditId ? 'true' : 'false';
+      });
+    }
+
+    function syncCreatorControls() {
+      const settings = creatorLayout[selectedEditId] || DEFAULT_LAYOUT[selectedEditId];
+      creatorTargetSelect.value = selectedEditId;
+      creatorXInput.value = String(settings.x);
+      creatorYInput.value = String(settings.y);
+      creatorScaleInput.value = String(Math.round(settings.scale * 100));
+      creatorWidthInput.value = String(settings.width);
+      creatorXValue.textContent = `${settings.x}px`;
+      creatorYValue.textContent = `${settings.y}px`;
+      creatorScaleValue.textContent = `${Math.round(settings.scale * 100)}%`;
+      creatorWidthValue.textContent = `${settings.width}%`;
+      markSelectedEditable();
+    }
+
+    function selectEditable(id) {
+      if (!EDITABLE_IDS.includes(id)) return;
+      selectedEditId = id;
+      syncCreatorControls();
+    }
+
+    function updateSelectedLayout(part, value) {
+      const settings = creatorLayout[selectedEditId] || { ...DEFAULT_LAYOUT[selectedEditId] };
+      settings[part] = value;
+      creatorLayout[selectedEditId] = settings;
+      applyLayoutToElement(selectedEditId);
+      saveCreatorLayout();
+      syncCreatorControls();
+    }
+
+    function resetSelectedLayout() {
+      creatorLayout[selectedEditId] = { ...DEFAULT_LAYOUT[selectedEditId] };
+      applyLayoutToElement(selectedEditId);
+      saveCreatorLayout();
+      syncCreatorControls();
+    }
+
+    function resetAllLayout() {
+      creatorLayout = cloneDefaultLayout();
+      applyAllLayout();
+      saveCreatorLayout();
+      syncCreatorControls();
+    }
+
+    function toggleCreatorMode(enabled) {
+      creatorModeEnabled = enabled && isCreatorAccount();
+      appRoot.classList.toggle('creator-active', creatorModeEnabled);
+      creatorToolbar.classList.toggle('hidden', !creatorModeEnabled);
+      if (!creatorModeEnabled) {
+        document.querySelectorAll('.editable').forEach((element) => {
+          element.dataset.selected = 'false';
+        });
+      }
+      if (creatorModeEnabled) {
+        fillCreatorInputs();
+        syncCreatorControls();
+      }
+    }
+
+    function getSkinById(id) {
+      return skins.find((skin) => skin.id === id) || skins[0];
+    }
+
+    function applyEquippedSkin() {
+      const equippedSkin = getSkinById(equippedSkinId);
+      document.documentElement.style.setProperty('--skinColor', equippedSkin.color);
+    }
+
+    function updateHud() {
+      scoreDisplay.textContent = String(score);
+      timeDisplay.textContent = String(timeLeft);
+      coinsDisplay.textContent = String(coins);
+      coinsTopDisplay.textContent = String(coins);
+    }
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEYS.coins, String(coins));
+      localStorage.setItem(STORAGE_KEYS.ownedSkins, JSON.stringify(ownedSkins));
+      localStorage.setItem(STORAGE_KEYS.equippedSkin, equippedSkinId);
+      localStorage.setItem(STORAGE_KEYS.gameDuration, String(gameDuration));
+    }
+
+    function hasProfile() {
+      return Boolean(localStorage.getItem(STORAGE_KEYS.username));
+    }
+
+    function hideAllPanels() {
+      loginPanel.classList.add('hidden');
+      mainPanel.classList.add('hidden');
+      creatorPanel.classList.add('hidden');
+      adminPanel.classList.add('hidden');
+      shopPanel.classList.add('hidden');
+      skinsPanel.classList.add('hidden');
+    }
+
+    function stopGameLoops() {
+      clearInterval(timer);
+      clearInterval(moveInterval);
+      timer = null;
+      moveInterval = null;
+    }
+
+    function checkProfile() {
+      stopGameLoops();
+      menu.classList.remove('hidden');
+      hideAllPanels();
+      toggleCreatorMode(false);
+      if (hasProfile()) {
+        mainPanel.classList.remove('hidden');
+      } else {
+        usernameInput.value = '';
+        loginPanel.classList.remove('hidden');
+      }
+      applyCreatorSettings();
+    }
+
+    function saveProfile() {
+      const name = usernameInput.value.trim();
+      if (!name) {
+        alert('Entre un pseudo');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.username, name);
+      if (!localStorage.getItem(STORAGE_KEYS.creatorUsername)) {
+        localStorage.setItem(STORAGE_KEYS.creatorUsername, name);
+      }
+      showMainMenu();
+    }
+
+    function createGrid() {
+      grid.innerHTML = '';
+      for (let i = 0; i < 25; i += 1) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.addEventListener('click', () => {
+          if (timer === null || moveInterval === null || creatorModeEnabled) return;
+          if (i === targetIndex) {
+            score += 1;
+            hits += 1;
+            if (hits >= HITS_PER_REWARD) {
+              coins += COINS_PER_REWARD;
+              hits = 0;
+              saveProgress();
+            }
+            delay = Math.max(MIN_MOVE_DELAY, delay * 0.92);
+            updateHud();
+            restartMovement();
+            nextRound();
+          } else {
+            cell.classList.add('wrong');
+            setTimeout(() => cell.classList.remove('wrong'), 150);
+          }
+        });
+        grid.appendChild(cell);
+      }
+    }
+
+    function nextRound() {
+      const cells = document.querySelectorAll('.cell');
+      cells.forEach((cell) => cell.classList.remove('target'));
+      targetIndex = Math.floor(Math.random() * 25);
+      if (cells[targetIndex]) cells[targetIndex].classList.add('target');
+    }
+
+    function restartMovement() {
+      clearInterval(moveInterval);
+      moveInterval = setInterval(nextRound, delay);
+    }
+
+    function startGame() {
+      if (!hasProfile()) {
+        checkProfile();
+        return;
+      }
+      toggleCreatorMode(false);
+      menu.classList.add('hidden');
+      score = 0;
+      hits = 0;
+      timeLeft = gameDuration;
+      delay = DEFAULT_MOVE_DELAY;
+      updateHud();
+      createGrid();
+      nextRound();
+      restartMovement();
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft -= 1;
+        updateHud();
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function endGame() {
+      stopGameLoops();
+      alert('Partie terminée ! Score : ' + score);
+      showMainMenu();
+    }
+
+    function showMainMenu() {
+      if (!hasProfile()) {
+        checkProfile();
+        return;
+      }
+      stopGameLoops();
+      menu.classList.remove('hidden');
+      hideAllPanels();
+      mainPanel.classList.remove('hidden');
+      renderShop();
+      renderSkins();
+      applyCreatorSettings();
+      toggleCreatorMode(false);
+    }
+
+    function openShop() {
+      hideAllPanels();
+      shopPanel.classList.remove('hidden');
+      renderShop();
+    }
+
+    function openSkins() {
+      hideAllPanels();
+      skinsPanel.classList.remove('hidden');
+      renderSkins();
+    }
+
+    function openCreatorPanel() {
+      if (!isCreatorAccount()) return;
+      hideAllPanels();
+      creatorPanel.classList.remove('hidden');
+      fillCreatorInputs();
+      toggleCreatorMode(true);
+    }
+
+    function startCreatorGameMode() {
+      if (!isCreatorAccount()) return;
+      hideAllPanels();
+      menu.classList.add('hidden');
+      stopGameLoops();
+      toggleCreatorMode(true);
+      score = 0;
+      hits = 0;
+      timeLeft = CREATOR_MODE_TIME;
+      delay = DEFAULT_MOVE_DELAY;
+      updateHud();
+      createGrid();
+      nextRound();
+      syncCreatorControls();
+    }
+
+    function openAdminPanel() {
+      if (!isCreatorAccount()) return;
+      hideAllPanels();
+      adminPanel.classList.remove('hidden');
+      adminDurationInput.value = String(gameDuration);
+      adminCoinsInput.value = '1000';
+      toggleCreatorMode(false);
+    }
+
+    function addAdminCoins() {
+      if (!isCreatorAccount()) return;
+      const value = Number(adminCoinsInput.value);
+      if (!Number.isFinite(value) || value <= 0) {
+        alert('Entre un nombre valide');
+        return;
+      }
+      coins += Math.floor(value);
+      saveProgress();
+      updateHud();
+      renderShop();
+      renderSkins();
+      alert('Pièces ajoutées');
+    }
+
+    function setAdminDuration() {
+      if (!isCreatorAccount()) return;
+      const value = Number(adminDurationInput.value);
+      if (!Number.isFinite(value) || value < 10) {
+        alert('Durée invalide');
+        return;
+      }
+      gameDuration = Math.floor(value);
+      timeLeft = gameDuration;
+      saveProgress();
+      updateHud();
+      alert('Durée mise à jour');
+    }
+
+    function unlockAllSkins() {
+      if (!isCreatorAccount()) return;
+      ownedSkins = skins.map((skin) => skin.id);
+      saveProgress();
+      renderShop();
+      renderSkins();
+      alert('Tous les skins sont débloqués');
+    }
+
+    function setCurrentAccountAsCreator() {
+      if (!hasProfile()) return;
+      const username = localStorage.getItem(STORAGE_KEYS.username);
+      localStorage.setItem(STORAGE_KEYS.creatorUsername, username);
+      applyCreatorSettings();
+      alert('Ce compte est maintenant le compte créateur');
+    }
+
+    function saveCreatorSettings() {
+      creatorSettings = {
+        gameTitle: creatorGameTitleInput.value.trim() || DEFAULT_CREATOR_SETTINGS.gameTitle,
+        menuTitle: creatorMenuTitleInput.value.trim() || DEFAULT_CREATOR_SETTINGS.menuTitle,
+        menuDescription: creatorMenuDescriptionInput.value.trim() || DEFAULT_CREATOR_SETTINGS.menuDescription,
+        playLabel: creatorPlayLabelInput.value.trim() || DEFAULT_CREATOR_SETTINGS.playLabel,
+        shopLabel: creatorShopLabelInput.value.trim() || DEFAULT_CREATOR_SETTINGS.shopLabel,
+        skinsLabel: creatorSkinsLabelInput.value.trim() || DEFAULT_CREATOR_SETTINGS.skinsLabel
+      };
+      localStorage.setItem(STORAGE_KEYS.creatorSettings, JSON.stringify(creatorSettings));
+      applyCreatorSettings();
+      alert('Menu sauvegardé');
+    }
+
+    function resetCreatorSettings() {
+      creatorSettings = { ...DEFAULT_CREATOR_SETTINGS };
+      localStorage.setItem(STORAGE_KEYS.creatorSettings, JSON.stringify(creatorSettings));
+      applyCreatorSettings();
+      fillCreatorInputs();
+    }
+
+    function buySkin(id) {
+      const skin = getSkinById(id);
+      const alreadyOwned = ownedSkins.includes(id);
+      if (alreadyOwned) {
+        alert("Skin déjà acheté. Va dans l'interface skins pour l'équiper.");
+        return;
+      }
+      if (coins < skin.price) {
+        alert('Pas assez de pièces !');
+        return;
+      }
+      coins -= skin.price;
+      ownedSkins.push(id);
+      saveProgress();
+      updateHud();
+      renderShop();
+      renderSkins();
+    }
+
+    function equipSkin(id) {
+      if (!ownedSkins.includes(id)) {
+        alert("Tu dois d'abord acheter ce skin dans la boutique.");
+        return;
+      }
+      equippedSkinId = id;
+      applyEquippedSkin();
+      saveProgress();
+      renderSkins();
+    }
+
+    function renderShop() {
+      shopGrid.innerHTML = '';
+      skins.forEach((skin) => {
+        const owned = ownedSkins.includes(skin.id);
+        const card = document.createElement('div');
+        card.className = 'skin-card';
+        card.innerHTML = `
+          <div class="skin-preview" style="background:${skin.color}"></div>
+          <h3>${skin.name}</h3>
+          <p>Prix : ${skin.price} pièces</p>
+          <div class="tag">${owned ? 'Acheté' : 'Disponible'}</div>
+        `;
+        const button = document.createElement('button');
+        button.textContent = owned ? 'Déjà acheté' : 'Acheter';
+        button.disabled = owned;
+        if (owned) button.classList.add('secondary');
+        button.onclick = () => buySkin(skin.id);
+        card.appendChild(button);
+        shopGrid.appendChild(card);
+      });
+    }
+
+    function renderSkins() {
+      skinsGrid.innerHTML = '';
+      skins.forEach((skin) => {
+        const owned = ownedSkins.includes(skin.id);
+        const equipped = equippedSkinId === skin.id;
+        const card = document.createElement('div');
+        card.className = 'skin-card';
+        card.innerHTML = `
+          <div class="skin-preview" style="background:${skin.color}"></div>
+          <h3>${skin.name}</h3>
+          <p>${owned ? 'Débloqué' : 'Non acheté'}</p>
+          <div class="tag">${equipped ? 'Équipé' : owned ? 'Équipable' : 'Verrouillé'}</div>
+        `;
+        const button = document.createElement('button');
+        if (!owned) {
+          button.textContent = 'Acheter dans boutique';
+          button.classList.add('secondary');
+          button.onclick = () => openShop();
+        } else if (equipped) {
+          button.textContent = 'Déjà équipé';
+          button.classList.add('secondary');
+          button.disabled = true;
+        } else {
+          button.textContent = 'Équiper';
+          button.onclick = () => equipSkin(skin.id);
+        }
+        card.appendChild(button);
+        skinsGrid.appendChild(card);
+      });
+    }
+
+    function onTitleClick() {
+      if (!isCreatorAccount()) return;
+      titleClickCount += 1;
+      clearTimeout(titleClickResetTimer);
+      titleClickResetTimer = setTimeout(() => {
+        titleClickCount = 0;
+      }, 1500);
+      if (titleClickCount >= TITLE_CLICK_TARGET) {
+        titleClickCount = 0;
+        openCreatorPanel();
+      }
+    }
+
+    function runTests() {
+      console.assert(getSkinById('red').id === 'red', 'Test: le skin rouge doit exister');
+      console.assert(getSkinById('inconnu').id === 'red', 'Test: skin inconnu => skin rouge');
+      console.assert(Array.isArray(ownedSkins), 'Test: ownedSkins doit être un tableau');
+      console.assert(Number.isFinite(gameDuration) && gameDuration >= 10, 'Test: gameDuration doit être valide');
+      console.assert(typeof timeLeft === 'number', 'Test: timeLeft doit être un nombre');
+      console.assert(document.querySelectorAll('.cell').length === 25, 'Test: la grille doit contenir 25 cases');
+      console.assert(isCreatorAccount() === true || isCreatorAccount() === false, 'Test: creator account booléen');
+      console.assert(creatorTargetSelect.options.length === EDITABLE_IDS.length, 'Test: tous les éléments éditables sont listés');
+      console.assert(typeof onTitleClick === 'function', 'Test: onTitleClick doit exister');
+      console.assert(typeof saveCreatorFlagForCurrentAccount === 'function', 'Test: saveCreatorFlagForCurrentAccount doit exister');
+      console.assert(typeof startCreatorGameMode === 'function', 'Test: startCreatorGameMode doit exister');
+      console.assert(typeof openAdminPanel === 'function', 'Test: openAdminPanel doit exister');
+      console.assert(typeof toggleCreatorMode === 'function', 'Test: toggleCreatorMode doit exister');
+      console.assert(typeof creatorModeEnabled === 'boolean', 'Test: creatorModeEnabled doit être booléen');
+    }
+
+    creatorTargetSelect.addEventListener('change', (event) => selectEditable(event.target.value));
+    creatorXInput.addEventListener('input', (event) => updateSelectedLayout('x', Number(event.target.value)));
+    creatorYInput.addEventListener('input', (event) => updateSelectedLayout('y', Number(event.target.value)));
+    creatorScaleInput.addEventListener('input', (event) => updateSelectedLayout('scale', Number(event.target.value) / 100));
+    creatorWidthInput.addEventListener('input', (event) => updateSelectedLayout('width', Number(event.target.value)));
+
+    document.querySelectorAll('.editable').forEach((element) => {
+      element.addEventListener('dblclick', () => {
+        if (!creatorModeEnabled) return;
+        selectEditable(element.dataset.editId);
+      });
+    });
+
+    gameTitleElement.addEventListener('click', onTitleClick);
+
+    initCreatorSelector();
+    saveCreatorFlagForCurrentAccount();
+    applyEquippedSkin();
+    applyCreatorSettings();
+    applyAllLayout();
+    updateHud();
+    createGrid();
+    renderShop();
+    renderSkins();
+    checkProfile();
+    syncCreatorControls();
+    runTests();
+  </script>
+</body>
+</html>
